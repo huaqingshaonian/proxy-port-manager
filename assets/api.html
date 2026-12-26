@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>接口指南 · 代理管理工具</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152b4b;background:#f3f7fc;font:15px/1.7 "Microsoft YaHei UI",sans-serif}main,header div{width:min(1060px,92%);margin:auto}header{background:white;border-bottom:1px solid #dae4f1}header div,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header div{padding:17px 0;font-size:17px;font-weight:bold}header img{width:32px}small{font-size:13px;color:#506784}header small{margin-left:auto;color:#087250}h1{font-size:32px;margin:32px 0 8px}h2{font-size:21px;margin:17px 0 5px}p{margin:6px 0 18px;color:#48617f}code,pre{font:15px/1.7 Consolas,monospace}nav{margin:16px 0 24px;color:#294364}section{display:grid;grid-template-columns:1fr 1fr;gap:20px}article{display:flex;flex-direction:column;background:white;border:1px solid #d8e3f2;border-radius:16px;padding:24px;box-shadow:0 6px 20px #253e6410;min-width:0}strong{color:#095bc5;background:#e8f2ff;padding:5px 10px;border-radius:6px;font:700 14px Consolas}article+article strong{color:#05735c;background:#e0f7ef}b{font:700 19px Consolas}button{border:1px solid #b8cde7;background:white;color:#135aba;font:inherit;cursor:pointer;border-radius:8px;padding:8px 15px;min-height:44px}button:hover{background:#edf5ff}button.primary{background:#085dd7;color:white;border-color:#085dd7}button.primary:hover{background:#0649aa}button:disabled{opacity:.65}ul{padding:0;margin:0 0 20px;list-style:none}li{padding:8px 0;border-top:1px solid #edf1f7}li code{color:#1459aa;margin-right:10px}footer{margin-top:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#122844;color:#deedff;border-radius:12px;padding:18px;max-height:370px;overflow:auto}aside{margin:22px 0 36px}summary{cursor:pointer;padding:10px 0;color:#285480}#feedback{color:#076146}#result{margin-top:20px} @media(max-width:760px){section{grid-template-columns:1fr}article{padding:18px}h1{font-size:26px}}
+</style>
+<header><div><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0965ea"/><path d="M8 16H16V8H24M16 16V24H24M16 16H24" fill="none" stroke="white" stroke-width="2"/><g fill="white"><circle cx="8" cy="16" r="3"/><circle cx="24" cy="8" r="2.5"/><circle cx="24" cy="16" r="2.5"/><circle cx="24" cy="24" r="2.5"/></g></svg>代理管理工具 <small>●　API 服务已连接</small></div></header>
+<main><h1>API 接口指南</h1><p>查询代理节点，或发起一轮连通性检测。两个接口均使用 GET，无需传参，返回 UTF-8 JSON。</p>
+<nav>服务地址 <code id="base"></code><button data-copy="">复制地址</button><span role="status" id="feedback"></span></nav>
+<p><label>API Token（启用认证时填写） <input id="token" type="password" autocomplete="off"></label></p>
+<section><article><div><strong>GET</strong>　<b>/api/nodes</b></div><h2>获取节点状态</h2><p>返回全部节点，不受界面筛选影响。每组按延迟升序排列，暂无延迟的节点排在末尾。</p>
+<ul><li><code>available_nodes</code>仅在线节点</li><li><code>unavailable_nodes</code>其余所有节点</li><li><code>checking</code>当前是否正在检测</li></ul>
+<footer><button class="primary" data-run="nodes">查询节点</button><button data-copy="/api/nodes">复制接口地址</button></footer></article>
+<article><div><strong>GET</strong>　<b>/api/check</b></div><h2>立即检测</h2><p>启动所有已启用节点的检测。上次检测完成 30 秒后可再次调用，结果通过节点接口获取。</p>
+<ul><li><code>202</code>已启动，node_count 为检测数量</li><li><code>409</code>正在检测、更新端口或无可用任务</li><li><code>429</code>等待 retry_after_seconds 秒后重试</li></ul>
+<footer><button class="primary" data-run="check">发起检测</button><button data-copy="/api/check">复制接口地址</button></footer></article></section>
+<div id="result" hidden><small id="status" role="status"></small><pre id="output"></pre></div>
+<aside><details><summary>节点字段与调用示例</summary><p>id 为节点标识，name 为名称，protocol 为协议，node 为远端地址，port 为本地端口，proxy_url 为代理地址。enabled 表示是否启用，status 为当前状态，latency_ms 为毫秒延迟，last_checked_at 为带时区的检测时间。未检测时延迟和时间可为 null。</p><pre id="example"></pre></details><small>启用 API 认证后，请求需携带 Authorization: Bearer &lt;Token&gt;。跨机器调用时，代理地址中的 127.0.0.1 需替换为运行工具的电脑的局域网 IP。</small></aside></main>
+<script>
+const el=id=>document.getElementById(id),base=location.origin;
+el('base').textContent=base;
+el('example').textContent='curl "'+base+'/api/nodes"\n\n# 以下调用会启动检测\ncurl "'+base+'/api/check"';
+for(const btn of document.querySelectorAll('[data-copy]'))btn.onclick=async()=>{
+ const url=base+btn.dataset.copy;
+ try{await navigator.clipboard.writeText(url);el('feedback').textContent='已复制 '+(btn.dataset.copy||'服务地址')}
+ catch{window.prompt('请手动复制地址',url)}
+};
+for(const btn of document.querySelectorAll('[data-run]'))btn.onclick=async()=>{
+ const path='/api/'+btn.dataset.run;
+ btn.disabled=true;el('result').hidden=false;el('status').textContent='正在请求 '+path;el('output').textContent='';
+  const token=el('token').value.trim(),headers=token?{Authorization:'Bearer '+token}:{};
+  try{const r=await fetch(path,{cache:'no-store',headers});const data=await r.json();el('status').textContent='GET '+path+'   ·   HTTP '+r.status;el('output').textContent=JSON.stringify(data,null,2)}
+ catch{el('status').textContent='请求失败，请检查服务是否正在运行。'}finally{btn.disabled=false}
+};
+</script></html>
